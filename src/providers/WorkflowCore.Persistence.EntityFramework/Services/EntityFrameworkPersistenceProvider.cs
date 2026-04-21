@@ -433,18 +433,19 @@ namespace WorkflowCore.Persistence.EntityFramework.Services
         {
             using (var db = ConstructDbContext())
             {
-                var cursor = db.Set<PersistedScheduledCommand>()
+                var cursor = await db.Set<PersistedScheduledCommand>()
                     .Where(x => x.ExecuteTime < asOf.UtcDateTime.Ticks)
-                    .AsAsyncEnumerable();
+                    .OrderBy(x => x.ExecuteTime)
+                    .ToListAsync(cancellationToken);
 
-                await foreach (var command in cursor)
+                foreach (var command in cursor)
                 {
                     try
                     {
                         await action(command.ToScheduledCommand());
                         using var db2 = ConstructDbContext();
                         db2.Set<PersistedScheduledCommand>().Remove(command);
-                        await db2.SaveChangesAsync();
+                        await db2.SaveChangesAsync(cancellationToken);
                     }
                     catch (Exception)
                     {
