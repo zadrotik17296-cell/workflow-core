@@ -17,14 +17,28 @@ namespace WorkflowCore.Services
     /// <summary>
     /// In-memory implementation of IPersistenceProvider for demo and testing purposes
     /// </summary>
-    public class MemoryPersistenceProvider : ISingletonMemoryProvider
+    public class MemoryPersistenceProvider : ISingletonMemoryProvider, IDisposable
     {
         private readonly List<WorkflowInstance> _instances = new List<WorkflowInstance>();
         private readonly List<EventSubscription> _subscriptions = new List<EventSubscription>();
         private readonly List<Event> _events = new List<Event>();
         private readonly List<ExecutionError> _errors = new List<ExecutionError>();
+        private bool _disposed = false;
 
         public bool SupportsScheduledCommands => false;
+        
+        public async Task PurgeWorkflows(WorkflowStatus status, DateTime olderThan, CancellationToken cancellationToken = default)
+        {
+            lock (_instances)
+            {
+                var olderThanUtc = olderThan.ToUniversalTime();
+                var toRemove = _instances.Where(x => x.Status == status && x.CompleteTime.HasValue && x.CompleteTime.Value < olderThanUtc).ToList();
+                foreach (var item in toRemove)
+                {
+                    _instances.Remove(item);
+                }
+            }
+        }
 
         public async Task<string> CreateNewWorkflow(WorkflowInstance workflow, CancellationToken _ = default)
         {
@@ -290,6 +304,18 @@ namespace WorkflowCore.Services
         public Task ProcessCommands(DateTimeOffset asOf, Func<ScheduledCommand, Task> action, CancellationToken cancellationToken = default)
         {
             throw new NotImplementedException();
+        }
+
+        public void Dispose()
+        {
+            if (!_disposed)
+            {
+                lock (_instances) { _instances.Clear(); }
+                lock (_subscriptions) { _subscriptions.Clear(); }
+                lock (_events) { _events.Clear(); }
+                lock (_errors) { _errors.Clear(); }
+                _disposed = true;
+            }
         }
     }
 

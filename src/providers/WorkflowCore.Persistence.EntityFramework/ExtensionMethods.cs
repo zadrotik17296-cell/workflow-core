@@ -105,10 +105,10 @@ namespace WorkflowCore.Persistence.EntityFramework
             result.StepId = instance.StepId;
             result.ExecutionPointerId = instance.ExecutionPointerId;
             result.WorkflowId = instance.WorkflowId;
-            result.SubscribeAsOf = DateTime.SpecifyKind(instance.SubscribeAsOf, DateTimeKind.Utc);
+            result.SubscribeAsOf = instance.SubscribeAsOf.ToUniversalTime();
             result.SubscriptionData = JsonConvert.SerializeObject(instance.SubscriptionData, SerializerSettings);
             result.ExternalToken = instance.ExternalToken;
-            result.ExternalTokenExpiry = instance.ExternalTokenExpiry;
+            result.ExternalTokenExpiry = instance.ExternalTokenExpiry?.ToUniversalTime();
             result.ExternalWorkerId = instance.ExternalWorkerId;
 
             return result;
@@ -120,7 +120,7 @@ namespace WorkflowCore.Persistence.EntityFramework
             result.EventId = new Guid(instance.Id);
             result.EventKey = instance.EventKey;
             result.EventName = instance.EventName;
-            result.EventTime = DateTime.SpecifyKind(instance.EventTime, DateTimeKind.Utc);
+            result.EventTime = instance.EventTime.ToUniversalTime();
             result.IsProcessed = instance.IsProcessed;
             result.EventData = JsonConvert.SerializeObject(instance.EventData, SerializerSettings);
 
@@ -148,9 +148,9 @@ namespace WorkflowCore.Persistence.EntityFramework
             result.Version = instance.Version;
             result.WorkflowDefinitionId = instance.WorkflowDefinitionId;
             result.Status = instance.Status;
-            result.CreateTime = DateTime.SpecifyKind(instance.CreateTime, DateTimeKind.Utc);
+            result.CreateTime = instance.CreateTime.ToUniversalTime();
             if (instance.CompleteTime.HasValue)
-                result.CompleteTime = DateTime.SpecifyKind(instance.CompleteTime.Value, DateTimeKind.Utc);
+                result.CompleteTime = instance.CompleteTime.Value.ToUniversalTime();
 
             result.ExecutionPointers = new ExecutionPointerCollection(instance.ExecutionPointers.Count + 8);
 
@@ -163,15 +163,15 @@ namespace WorkflowCore.Persistence.EntityFramework
                 pointer.Active = ep.Active;
 
                 if (ep.SleepUntil.HasValue)
-                    pointer.SleepUntil = DateTime.SpecifyKind(ep.SleepUntil.Value, DateTimeKind.Utc);
+                    pointer.SleepUntil = ep.SleepUntil.Value.ToUniversalTime();
 
                 pointer.PersistenceData = JsonConvert.DeserializeObject(ep.PersistenceData ?? string.Empty, SerializerSettings);
 
                 if (ep.StartTime.HasValue)
-                    pointer.StartTime = DateTime.SpecifyKind(ep.StartTime.Value, DateTimeKind.Utc);
+                    pointer.StartTime = ep.StartTime.Value.ToUniversalTime();
 
                 if (ep.EndTime.HasValue)
-                    pointer.EndTime = DateTime.SpecifyKind(ep.EndTime.Value, DateTimeKind.Utc);
+                    pointer.EndTime = ep.EndTime.Value.ToUniversalTime();
 
                 pointer.StepName = ep.StepName;
 
@@ -212,10 +212,10 @@ namespace WorkflowCore.Persistence.EntityFramework
             result.StepId = instance.StepId;
             result.ExecutionPointerId = instance.ExecutionPointerId;
             result.WorkflowId = instance.WorkflowId;
-            result.SubscribeAsOf = DateTime.SpecifyKind(instance.SubscribeAsOf, DateTimeKind.Utc);
+            result.SubscribeAsOf = instance.SubscribeAsOf.ToUniversalTime();
             result.SubscriptionData = JsonConvert.DeserializeObject(instance.SubscriptionData, SerializerSettings);
             result.ExternalToken = instance.ExternalToken;
-            result.ExternalTokenExpiry = instance.ExternalTokenExpiry;
+            result.ExternalTokenExpiry = instance.ExternalTokenExpiry?.ToUniversalTime();
             result.ExternalWorkerId = instance.ExternalWorkerId;
 
             return result;
@@ -227,7 +227,7 @@ namespace WorkflowCore.Persistence.EntityFramework
             result.Id = instance.EventId.ToString();
             result.EventKey = instance.EventKey;
             result.EventName = instance.EventName;
-            result.EventTime = DateTime.SpecifyKind(instance.EventTime, DateTimeKind.Utc);
+            result.EventTime = instance.EventTime.ToUniversalTime();
             result.IsProcessed = instance.IsProcessed;
             result.EventData = JsonConvert.DeserializeObject(instance.EventData, SerializerSettings);
 

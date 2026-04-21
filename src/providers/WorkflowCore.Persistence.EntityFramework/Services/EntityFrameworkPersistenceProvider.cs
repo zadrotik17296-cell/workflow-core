@@ -72,6 +72,7 @@ namespace WorkflowCore.Persistence.EntityFramework.Services
                     .Include(wf => wf.ExecutionPointers)
                     .ThenInclude(ep => ep.ExtensionAttributes)
                     .Include(wf => wf.ExecutionPointers)
+                    .AsSplitQuery()
                     .AsQueryable();
 
                 if (status.HasValue)
@@ -86,8 +87,8 @@ namespace WorkflowCore.Persistence.EntityFramework.Services
                 if (createdTo.HasValue)
                     query = query.Where(x => x.CreateTime <= createdTo.Value);
 
-                var rawResult = await query.Skip(skip).Take(take).ToListAsync();
-                List<WorkflowInstance> result = new List<WorkflowInstance>();
+                var rawResult = await query.OrderBy(x => x.PersistenceId).Skip(skip).Take(take).ToListAsync();
+                List<WorkflowInstance> result = new List<WorkflowInstance>(rawResult.Count);
 
                 foreach (var item in rawResult)
                     result.Add(item.ToWorkflowInstance());
@@ -105,6 +106,7 @@ namespace WorkflowCore.Persistence.EntityFramework.Services
                     .Include(wf => wf.ExecutionPointers)
                     .ThenInclude(ep => ep.ExtensionAttributes)
                     .Include(wf => wf.ExecutionPointers)
+                    .AsSplitQuery()
                     .FirstOrDefaultAsync(x => x.InstanceId == uid, cancellationToken);
 
                 if (raw == null)
@@ -128,6 +130,7 @@ namespace WorkflowCore.Persistence.EntityFramework.Services
                     .Include(wf => wf.ExecutionPointers)
                     .ThenInclude(ep => ep.ExtensionAttributes)
                     .Include(wf => wf.ExecutionPointers)
+                    .AsSplitQuery()
                     .Where(x => uids.Contains(x.InstanceId));
 
                 return (await raw.ToListAsync(cancellationToken)).Select(i => i.ToWorkflowInstance());
@@ -144,6 +147,7 @@ namespace WorkflowCore.Persistence.EntityFramework.Services
                     .Include(wf => wf.ExecutionPointers)
                     .ThenInclude(ep => ep.ExtensionAttributes)
                     .Include(wf => wf.ExecutionPointers)
+                    .AsSplitQuery()
                     .AsTracking()
                     .FirstAsync(cancellationToken);
 
@@ -162,6 +166,7 @@ namespace WorkflowCore.Persistence.EntityFramework.Services
                     .Include(wf => wf.ExecutionPointers)
                     .ThenInclude(ep => ep.ExtensionAttributes)
                     .Include(wf => wf.ExecutionPointers)
+                    .AsSplitQuery()
                     .AsTracking()
                     .FirstAsync(cancellationToken);
 
@@ -406,6 +411,13 @@ namespace WorkflowCore.Persistence.EntityFramework.Services
             {
                 using (var db = ConstructDbContext())
                 {
+                    // Check for existing command to avoid unique constraint violation
+                    var existing = await db.Set<PersistedScheduledCommand>()
+                        .FirstOrDefaultAsync(x => x.ExecuteTime == command.ExecuteTime && x.CommandName == command.CommandName);
+                    
+                    if (existing != null)
+                        return;
+                    
                     var persistable = command.ToPersistable();
                     var result = db.Set<PersistedScheduledCommand>().Add(persistable);
                     await db.SaveChangesAsync();
